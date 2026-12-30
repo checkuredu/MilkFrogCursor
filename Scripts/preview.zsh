@@ -8,3 +8,4 @@ xcrun clang "${common[@]}" -Wno-unused-function -fobjc-arc -framework Foundation
 "$build/Preview" "$PWD/Assets" "$PWD/docs/gallery.png"
 "$build/Preview" "$PWD/Assets" "$PWD/docs/cats.png" --cats
 "$build/Preview" "$PWD/Assets" "$PWD/docs/duo.png" --duo
+"$build/Preview" "$PWD/Assets" "$PWD/docs/partners.png" --pair

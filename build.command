@@ -14,11 +14,13 @@ if [[ "${1:-}" = --art ]]; then
     "$build/Icon"
     xcrun clang "${common[@]}" "${cg[@]}" Tools/Cats.c -o "$build/Cats"
     "$build/Cats"
+    xcrun clang "${common[@]}" "${cg[@]}" Tools/Partners.c -o "$build/Partners"
+    "$build/Partners"
 fi
 # Start fresh even if a previous build used different resources.
 stage="$(mktemp -d "$build/.stage.XXXXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
-app="$stage/小奶蛙光标.app"
+app="$stage/爪爪光标.app"
 contents="$app/Contents"
 mkdir -p "$contents"/{Helpers,MacOS,Resources}
 arches=()
@@ -30,7 +32,7 @@ xcrun clang "${common[@]}" "${arches[@]}" "${cg[@]}" -framework AppKit \
 cp Info.plist "$contents/"
 cp Assets/{Arrow,Text,Busy,Diagonal,Horizontal,Finger,Vertical,Together}.png \
     Assets/{Meiji,Dashu,Toon,Photo}{Arrow,Text,Busy,Down,Horizontal,Link,Vertical,Up}.png \
-    Assets/{Toon,Photo}{Portrait,Nap}.png Assets/Frog.icns "$contents/Resources/"
+    Assets/{Toon,Photo}{Portrait,Nap}.png Assets/Partner{Text,Wait,Down,Stretch,Link,Climb,Up}.png Assets/Frog.icns "$contents/Resources/"
 cp CREDITS.md "$contents/Resources/"
 strip -x "$contents/MacOS/FrogCursor" "$contents/Helpers/FrogSession"
 codesign --force --sign - --timestamp=none --identifier io.github.checkuredu.MilkFrogCursor.session "$contents/Helpers/FrogSession"

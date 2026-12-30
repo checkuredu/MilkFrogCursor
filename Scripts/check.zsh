@@ -6,7 +6,7 @@ if [[ $# -gt 1 || ( $# -gt 0 && "$1" != --live ) ]]; then
     print -u2 'Usage: ./Scripts/check.zsh [--live]'
     exit 2
 fi
-app="$build/小奶蛙光标.app"
+app="$build/爪爪光标.app"
 assets="$app/Contents/Resources"
 helper="$app/Contents/Helpers/FrogSession"
 codesign --verify --strict --deep "$app"

@@ -36,9 +36,11 @@ static void display(const char *path,int index,int role,int x,int y,int side){
     discard(&item);
 }
 int main(int argc,char **argv){@autoreleasepool {
+    BOOL pair=argc==4&&!strcmp(argv[3],"--pair");
     BOOL duo=argc==4&&!strcmp(argv[3],"--duo");
     BOOL cat=argc==4&&!strcmp(argv[3],"--cats");
-    if(argc!=3&&!duo&&!cat)return 1;
+    if(argc!=3&&!pair&&!duo&&!cat)return 1;
+    if(pair){width=1200;height=704;}
     if(cat){width=1554;height=1200;}
     if(duo){width=1370;height=593;}
     CGColorSpaceRef space=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
@@ -46,10 +48,25 @@ int main(int argc,char **argv){@autoreleasepool {
     CGColorSpaceRelease(space);
     int ink=0x40272d,rose=0xb73953,mute=0x855960;
     box(0,0,width,height,0,0xfffaf6);
-    if(cat){
+    if(pair){
+        box(0,0,width,height,0,0xF5F5F7);
+        text(@"双鼠搭档",38,49,36,0x1D1D1F,2,NO);
+        text(@"爪爪光标",218,52,24,0x64646B,1,NO);
+        text(@"角色原作   @美叽和大鼠（砂糖仙贝）",774,51,23,0x45454C,1,NO);
+        int sequence[]={Arrow,Text,Finger,Busy,Horizontal,Vertical,Diagonal,Mirror};
+        NSArray *titles=@[@"叠叠乐",@"一起读字",@"分享糖果",@"同坐泳圈",@"一起躺平",@"举高高",@"滑滑梯",@"送你一朵"];
+        NSArray *captions=@[@"普通指针",@"文本选择",@"链接指针",@"忙碌等待",@"左右缩放",@"上下缩放",@"斜向缩放 ↘",@"斜向缩放 ↗"];
+        for(int i=0;i<8;i++){
+            int x=32+287*(i%4), y=98+291*(i/4);
+            box(x,y,275,278,22,0xFFFFFF);
+            display(argv[1],partnerPose(sequence[i]),sequence[i],x+138,y+105,178);
+            text(titles[i],x+138,y+216,24,0x1D1D1F,2,YES);
+            text(captions[i],x+138,y+248,19,0x636367,0,YES);
+        }
+    }else if(cat){
         box(0,0,width,height,0,0xFFFCF6);
-        text(@"奶牛猫",44,57,45,0x242735,2,NO);
-        text(@"小奶蛙光标   /   2.0",width-245,59,23,0x565B68,1,NO);
+        text(@"黏糕",44,57,45,0x242735,2,NO);
+        text(@"爪爪光标   /   2.1",width-245,59,23,0x565B68,1,NO);
         int roles[]={Arrow,Text,Finger,Busy,CatSit,Horizontal,Vertical,Diagonal,Mirror,CatNap};
         NSArray *actions=@[@"普通指针",@"文本选择",@"链接指针",@"忙碌等待",@"乖乖坐 · 可选",@"左右缩放",@"上下缩放",@"斜向缩放 ↘",@"斜向缩放 ↗",@"翻肚睡 · 可选"];
         for(int r=0;r<2;r++){
@@ -76,7 +93,7 @@ int main(int argc,char **argv){@autoreleasepool {
     }else if(duo) {
         int sequence[]={Arrow,Text,Finger,Busy,Horizontal,Vertical};
         NSArray *captions=@[@"普通指针",@"文本选择",@"链接指针",@"忙碌等待",@"左右缩放",@"上下缩放"];
-        text(@"小奶蛙光标",46,44,36,ink,2,NO);
+        text(@"爪爪光标",46,44,36,ink,2,NO);
         text(@"美叽和大鼠",246,46,27,rose,1,NO);
         text(@"角色原作   @美叽和大鼠（砂糖仙贝）",937,46,23,rose,1,NO);
         for(int i=0;i<6;i++)text(captions[i],246+196*i,110,24,mute,1,YES);
@@ -93,16 +110,17 @@ int main(int argc,char **argv){@autoreleasepool {
         int color=i%2?0xfffcf1:0xf98a8a;
         box(-16+i*42,-40,42,76,21,color);
     }
-    text(@"小奶蛙光标",58,114,52,ink,2,NO);
-    text(@"6 个系列  ·  45 款造型",60,180,27,rose,1,NO);
+    text(@"爪爪光标",58,114,52,ink,2,NO);
+    text(@"6 个系列  ·  52 款造型",60,180,27,rose,1,NO);
     text(@"双鼠原作  @美叽和大鼠（砂糖仙贝）",60,232,20,rose,1,NO);
-    NSArray *labels=@[@"小奶蛙",@"美叽",@"大鼠",@"双鼠搭档",@"奶牛猫动画",@"奶牛猫写实"];
+    NSArray *labels=@[@"小奶蛙",@"美叽",@"大鼠",@"双鼠搭档",@"黏糕动画",@"黏糕写实"];
     int focus[]={Frog,Meiji,Dashu,Pair,CatToon,CatPhoto};
     NSArray *titles=@[@"伸爪爪",@"刷手机",@"闹脾气",@"困扁了",@"趴一会",@"棒棒糖",@"举高高",@"星星眼",
-       @"生闷气",@"斜眼看",@"满头问号",@"戴眼镜",@"躺平了",@"敬个礼",@"哭唧唧",@"送你花",@"双鼠同框",
+       @"生闷气",@"斜眼看",@"满头问号",@"戴眼镜",@"躺平了",@"敬个礼",@"哭唧唧",@"送你花",@"叠叠乐",
        @"抱箭头",@"托腮思考",@"捧腹大笑",@"斜举箭头",@"拉伸箭头",@"伸手一指",@"爬杆",@"斜举箭头",
        @"抱住箭头",@"探头读字",@"蜷起来睡",@"斜趴 ↘",@"双爪扒住",@"肉垫击掌",@"爬竖杆",@"斜趴 ↗",@"乖乖坐",@"翻肚睡",
-       @"抱住箭头",@"探头读字",@"蜷起来睡",@"斜趴 ↘",@"双爪扒住",@"肉垫击掌",@"爬竖杆",@"斜趴 ↗",@"乖乖坐",@"翻肚睡"];
+       @"抱住箭头",@"探头读字",@"蜷起来睡",@"斜趴 ↘",@"双爪扒住",@"肉垫击掌",@"爬竖杆",@"斜趴 ↗",@"乖乖坐",@"翻肚睡",
+       @"一起读字",@"同坐泳圈",@"滑滑梯",@"一起躺平",@"分享糖果",@"举高高",@"送你一朵"];
     for(int i=0;i<6;i++){
         display(argv[1],focus[i],Arrow,471+178*i,136,152);
         text(labels[i],471+178*i,244,23,ink,1,YES);

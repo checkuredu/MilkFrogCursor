@@ -44,7 +44,8 @@ int main(int argc, char **argv) {
         for (int r = 0; r < PoseCount; r++) {
             Assignment a = plan.role[r];
             if (a.pose >= ArtworkCount || a.bank != profile || a.points != (r == Text ? 20 : 25)) return 4;
-            if (profile != PairProfile && artProfile(a.pose) != profile) return 5;
+            if (artProfile(a.pose) != profile) return 5;
+            if (profile == PairProfile && (!isPartner(a.pose) || a.pose != partnerPose(r))) return 10;
         }
     }
     int lengths[] = {MinPoints, StandardPoints, MaxPoints};

@@ -26,7 +26,7 @@ int main(int argc, char **argv){ @autoreleasepool {
     if(argc!=4)return 2;
     signal(SIGPIPE,SIG_IGN);
     [NSApplication.sharedApplication setActivationPolicy:NSApplicationActivationPolicyProhibited];
-    if([NSRunningApplication runningApplicationsWithBundleIdentifier:@"io.github.checkuredu.MilkFrogCursor"].count || [NSRunningApplication runningApplicationsWithBundleIdentifier:@"local.frogcursor.yellow"].count)return 3;
+    if([NSRunningApplication runningApplicationsWithBundleIdentifier:@"local.zhuazhua.cursor"].count || [NSRunningApplication runningApplicationsWithBundleIdentifier:@"io.github.checkuredu.MilkFrogCursor"].count || [NSRunningApplication runningApplicationsWithBundleIdentifier:@"local.frogcursor.yellow"].count)return 3;
     if(!connectToDisplay())return 4;
     for(int i=0;i<COUNT;i++)readCurrent(slots[i].key,&original[i]);
     NSTask *child=[NSTask new];
@@ -47,6 +47,7 @@ int main(int argc, char **argv){ @autoreleasepool {
     };
     CursorPlan test=standardPlan(StandardPoints);
     BOOL ok=verify(test,"Default");
+    ok=verify(profilePlan(25,DashuProfile),"All Dashu")&&ok;
     ok=verify(profilePlan(25,FrogProfile),"Original frog")&&ok;
     ok=verify(profilePlan(25,MeijiProfile),"All Meiji")&&ok;
     ok=verify(profilePlan(25,PairProfile),"Mixed profile")&&ok;

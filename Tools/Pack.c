@@ -15,16 +15,16 @@ const Tile tiles[] = {
 };
 
 #include "ArtIO.h"
-static void appIcon(CGImageRef arrow, int points, int scale) {
+static void appIcon(int points, int scale) {
     const int side=points*scale;
     CGContextRef ctx=canvas(side);
     double k=side/512.;
     CGContextScaleCTM(ctx,k,k);
-    // Rounded, inset macOS icon tile in a cool blue to offset the gold artwork.
+    // Rounded, inset macOS icon tile with a sky-blue to indigo gradient.
     CGRect frame=CGRectMake(48,48,416,416);
     CGPathRef tile=CGPathCreateWithRoundedRect(frame,95,95,NULL);
     CGColorSpaceRef space=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-    CGFloat colors[]={.48,.84,1,1, .195,.51,.97,1, .12,.24,.72,1};
+    CGFloat colors[]={.24,.785,1,1, .06,.49,.98,1, .205,.225,.87,1};
     CGFloat positions[]={0,.50,1};
     CGGradientRef grad=CGGradientCreateWithColorComponents(space,colors,positions,3);
     CGColorRef shadow=CGColorCreateGenericRGB(.025,.08,.23,.27);
@@ -43,8 +43,39 @@ static void appIcon(CGImageRef arrow, int points, int scale) {
     CGContextAddPath(ctx,tile);
     CGContextStrokePath(ctx);
     CGContextRestoreGState(ctx);
-    CGContextSetShadowWithColor(ctx,CGSizeMake(0,-8*k),10*k,shadow);
-    CGContextDrawImage(ctx,CGRectMake(75,66,378,378),arrow);
+    // Four oval toes and one pad. A pointer is cut through the pad so the
+    // app remains identifiable when scaled down in Finder and the menu bar.
+    CGContextSaveGState(ctx);
+    CGContextTranslateCTM(ctx,0,512); CGContextScaleCTM(ctx,1,-1);
+    CGMutablePathRef paw=CGPathCreateMutable();
+    const double toes[][5]={{139,221,34,46,-.46},{211,157,36,50,-.17},
+                             {301,157,36,50,.17},{373,221,34,46,.46}};
+    for(int i=0;i<4;i++){
+        const double *t=toes[i];
+        CGAffineTransform tr=CGAffineTransformRotate(CGAffineTransformMakeTranslation(t[0],t[1]),t[4]);
+        CGPathAddEllipseInRect(paw,&tr,CGRectMake(-t[2],-t[3],2*t[2],2*t[3]));
+    }
+    CGPathMoveToPoint(paw,NULL,256,219);
+    CGPathAddCurveToPoint(paw,NULL,293,219,309,249,338,277);
+    CGPathAddCurveToPoint(paw,NULL,399,337,365,410,305,394);
+    CGPathAddCurveToPoint(paw,NULL,260,381,252,381,207,394);
+    CGPathAddCurveToPoint(paw,NULL,147,410,113,337,174,277);
+    CGPathAddCurveToPoint(paw,NULL,203,249,219,219,256,219);
+    CGPathCloseSubpath(paw);
+    CGPoint arrow[]={{218,252},{218,349},{242,329},{266,378},{291,366},{266,318},{300,318}};
+    CGPathAddLines(paw,NULL,arrow,7);CGPathCloseSubpath(paw);
+    CGContextSetShadowWithColor(ctx,CGSizeMake(0,-6*k),9*k,shadow);
+    CGContextAddPath(ctx,paw);
+    CGContextSetRGBFillColor(ctx,1,1,1,1);CGContextEOFillPath(ctx);
+    CGContextSetShadowWithColor(ctx,CGSizeZero,0,NULL);
+    CGContextAddPath(ctx,paw);CGContextEOClip(ctx);
+    CGFloat white[]={1,1,1,1, .865,.947,1,1};
+    CGGradientRef porcelain=CGGradientCreateWithColorComponents(space,white,NULL,2);
+    CGContextDrawLinearGradient(ctx,porcelain,CGPointMake(235,194),CGPointMake(278,397),kCGGradientDrawsBeforeStartLocation|kCGGradientDrawsAfterEndLocation);
+    CGContextAddPath(ctx,paw);CGContextSetLineWidth(ctx,4.8);CGContextSetLineJoin(ctx,kCGLineJoinRound);
+    CGContextSetRGBStrokeColor(ctx,1,1,1,.91);CGContextStrokePath(ctx);
+    CGGradientRelease(porcelain);CGPathRelease(paw);
+    CGContextRestoreGState(ctx);
     char dest[512];
     snprintf(dest,sizeof(dest),"App.iconset/icon_%dx%d%s.png",points,points,scale==2?"@2x":"");
     save(ctx,dest);
@@ -69,10 +100,10 @@ int main(void) {
         if(i==Arrow) {
             int iconSizes[]={16,32,128,256};
             for(int j=0;j<4;j++){
-                appIcon(piece,iconSizes[j],1);
-                appIcon(piece,iconSizes[j],2);
+                appIcon(iconSizes[j],1);
+                appIcon(iconSizes[j],2);
             }
-            appIcon(piece,512,1);
+            appIcon(512,1);
         }
         CGImageRelease(piece);
     }

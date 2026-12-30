@@ -14,20 +14,14 @@ NSPoint clickPoint(Assignment a,int role);
 NSData *importPNG(NSURL *url);
 NSTextField *caption(NSView *host, NSString *title, NSRect frame, CGFloat size, NSFontWeight weight, NSColor *color);
 @interface StudioCanvas : NSView
-@property BOOL pond;
-@property BOOL tuxedo;
 @end
 @interface ArtButton : NSButton
 @property BOOL sidebar;
 @property BOOL series;
-@property BOOL pond;
-@property BOOL tuxedo;
 @property BOOL chosen;
 @property (strong) NSImage *art;
 @end
-@interface Cafe : NSView
-@property BOOL pond;
-@property BOOL tuxedo;
+@interface CursorPreview : NSView
 @property (strong) NSImage *art;
 @property (copy) NSString *poseName;
 @property (strong) NSCursor *demo;

@@ -4,10 +4,10 @@
 #include <signal.h>
 #include <unistd.h>
 
-static NSString *const appTitle=@"小奶蛙光标";
+static NSString *const appTitle=@"爪爪光标";
 static const int roleOrder[]={Arrow,Text,Finger,Busy,Horizontal,Vertical,Diagonal,Mirror};
 static const int catOrder[]={Arrow,Text,Finger,Busy,CatSit,Horizontal,Vertical,Diagonal,Mirror,CatNap};
-static const int artOrder[]={Arrow,Text,Busy,Finger,Horizontal,Vertical,Diagonal,Mirror};
+
 static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
 @interface FrogDelegate : NSObject <NSApplicationDelegate,NSWindowDelegate,NSTextFieldDelegate>
 @end
@@ -20,9 +20,9 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
     NSPanel *_sheet;
     NSTextField *_heading,*_powerTitle,*_sizeTitle,*_value,*_note;
     NSSwitch *_power;
-    NSButton *_independent,*_decrement,*_increment,*_native,*_upload;
+    NSButton *_independent,*_native,*_upload;
     NSSlider *_slider;
-    Cafe *_preview;
+    CursorPreview *_preview;
     ArtButton *_scenes[PoseCount], *_options[CatPoseCount];
     NSCursor *_stock[PoseCount];
     NSImage *_imported[PoseCount];
@@ -37,7 +37,7 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
     NSPopUpButton *_cast;
     NSButton *_hide;
     NSTextField *_credit;
-    NSButton *_duet;
+    NSStepper *_stepper;
     int _base,_role,_profile,_page;
     int _separate[PoseCount];
     CursorPlan _plan;
@@ -50,13 +50,15 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
 }
 - (void)readSettings {
     NSUserDefaults *d=NSUserDefaults.standardUserDefaults;
-    NSInteger profile=[d objectForKey:@"ActiveSeries"] ? [d integerForKey:@"ActiveSeries"] : DashuProfile;
+    NSInteger profile=[d objectForKey:@"ActiveSeries"] ? [d integerForKey:@"ActiveSeries"] : PairProfile;
     _profile=profile>=0&&profile<ProfileCount?(int)profile:0;
     NSInteger base=[d integerForKey:[NSString stringWithFormat:@"SeriesPoints-%d",_profile]];
     _base=validLength(base)?(int)base:StandardPoints;
     _plan=profilePlan(_base,_profile);
     _dataDir=[[[NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask] firstObject] URLByAppendingPathComponent:NSBundle.mainBundle.bundleIdentifier isDirectory:YES];
     NSArray *rows=[d arrayForKey:[NSString stringWithFormat:@"SeriesScenes-%d",_profile]];
+    NSString *versionKey=[NSString stringWithFormat:@"PartnerLayout-%d",_profile];
+    BOOL oldDuo=[d integerForKey:versionKey]<1;
     for(int i=0;i<PoseCount;i++){
         _separate[i]=0;
         _imported[i]=nil;
@@ -69,6 +71,8 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
         NSDictionary *info=rows[i];
         NSInteger icon=[info[@"icon"] integerValue], points=[info[@"points"] integerValue];
         icon=readPose((int)icon);
+        if(oldDuo && ((_profile==PairProfile && icon==oldPairPose(i)) || (icon==Pair && i!=Arrow)))
+            icon=partnerPose(i);
         if(icon>=0 && icon<=Imported && (icon!=Imported || _imported[i]))_plan.role[i].pose=(uint8_t)icon;
         if(validLength(points))_separate[i]=(int)points;
         _plan.role[i].x=(uint8_t)MAX(0,MIN(199,[info[@"x"] integerValue]));
@@ -79,8 +83,8 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
 }
 - (void)pickPage {
     int art=_plan.role[_role].pose;
-    if(art<ArtworkCount && art!=Pair)_page=artProfile(art);
-    else _page=_profile==PairProfile?MeijiProfile:_profile;
+    if(art<ArtworkCount)_page=artProfile(art);
+    else _page=_profile;
 }
 - (void)switchProfile:(id)control {
     int profile=(int)[control tag];
@@ -95,11 +99,10 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
 - (void)swapCharacter:(NSPopUpButton *)control {
     if(!control.selectedItem)return;
     NSInteger page=control.selectedItem.tag;
-    if(page<0||page>=ProfileCount||page==PairProfile)return;
+    if(page<0||page>=ProfileCount)return;
     _page=(int)page;
     [self choose:profilePose(_page,_role)];
 }
-- (void)both:(id)sender { [self choose:Pair]; }
 - (void)resolveSizes {
     for(int i=0;i<PoseCount;i++)_plan.role[i].points=_separate[i]?:defaultPoints(_base,i);
 }
@@ -113,6 +116,7 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
     [d setInteger:_base forKey:[NSString stringWithFormat:@"SeriesPoints-%d",_profile]];
     [d setInteger:_profile forKey:@"ActiveSeries"];
     [d setObject:rows forKey:[NSString stringWithFormat:@"SeriesScenes-%d",_profile]];
+    [d setInteger:1 forKey:[NSString stringWithFormat:@"PartnerLayout-%d",_profile]];
 }
 - (NSImage *)artFor:(int)role {
     int idn=_plan.role[role].pose;
@@ -130,7 +134,7 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
 }
 - (void)installMenu {
     NSMenu *menu=[[NSMenu alloc] initWithTitle:appTitle];
-    [self add:@"打开小奶蛙光标" to:menu action:@selector(showSettings:) symbol:@"slider.horizontal.3"].keyEquivalent=@",";
+    [self add:@"打开爪爪光标" to:menu action:@selector(showSettings:) symbol:@"slider.horizontal.3"].keyEquivalent=@",";
     [menu addItem:NSMenuItem.separatorItem];
     for(int p=0;p<ProfileCount;p++){
         _quick[p]=[self add:seriesTitle(p) to:menu action:@selector(switchProfile:) symbol:nil];
@@ -148,7 +152,7 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
     [menu addItem:NSMenuItem.separatorItem];
     [self add:@"退出并还原光标" to:menu action:@selector(quit:) symbol:@"power"].keyEquivalent=@"q";
     _status=[NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
-    _status.button.toolTip=@"小奶蛙光标 · 打开设置或退出";
+    _status.button.toolTip=@"爪爪光标 · 打开设置或退出";
     _status.button.image=sized(duoImage(profilePose(_profile,Arrow),Arrow),21);
     [_status.button setAccessibilityLabel:appTitle];
     _status.menu=menu;
@@ -156,9 +160,10 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
     NSMenu *main=[NSMenu new],*app=[NSMenu new],*edit=[NSMenu new];
     NSMenuItem *root=[main addItemWithTitle:appTitle action:nil keyEquivalent:@""];
     root.submenu=app;
+    [self add:@"爪爪光标设置…" to:app action:@selector(showSettings:) symbol:nil].keyEquivalent=@",";
     [self add:@"收起到菜单栏" to:app action:@selector(collapse:) symbol:nil].keyEquivalent=@"m";
     [self add:@"关闭窗口并退出" to:app action:@selector(quit:) symbol:nil].keyEquivalent=@"w";
-    [self add:@"退出小奶蛙光标" to:app action:@selector(quit:) symbol:nil].keyEquivalent=@"q";
+    [self add:@"退出爪爪光标" to:app action:@selector(quit:) symbol:nil].keyEquivalent=@"q";
     [main addItemWithTitle:@"编辑" action:nil keyEquivalent:@""].submenu=edit;
     [edit addItemWithTitle:@"剪切" action:@selector(cut:) keyEquivalent:@"x"];
     [edit addItemWithTitle:@"复制" action:@selector(copy:) keyEquivalent:@"c"];
@@ -205,94 +210,97 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
     return button;
 }
 - (void)buildWindow {
-    NSRect bounds=NSMakeRect(0,0,784,648);
-    _window=[[NSWindow alloc] initWithContentRect:bounds styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable|NSWindowStyleMaskFullSizeContentView backing:NSBackingStoreBuffered defer:NO];
-    _window.title=appTitle;
-    _window.titlebarAppearsTransparent=YES;_window.titleVisibility=NSWindowTitleHidden;
-    _window.movableByWindowBackground=YES;_window.releasedWhenClosed=NO;_window.delegate=self;
+    NSRect bounds=NSMakeRect(0,0,808,600);
+    _window=[[NSWindow alloc] initWithContentRect:bounds
+        styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable
+        backing:NSBackingStoreBuffered defer:NO];
+    _window.title=[appTitle stringByAppendingString:@"设置"];
+    _window.releasedWhenClosed=NO;_window.delegate=self;
     _window.collectionBehavior=NSWindowCollectionBehaviorMoveToActiveSpace | NSWindowCollectionBehaviorFullScreenAuxiliary;
-    _window.opaque=YES;_window.backgroundColor=adaptive(0xFFFFFF,0x202125);
-    [[_window standardWindowButton:NSWindowZoomButton] setEnabled:NO];
-    NSButton *mini=[_window standardWindowButton:NSWindowMiniaturizeButton];
-    mini.target=self;mini.action=@selector(collapse:);
+    [_window standardWindowButton:NSWindowMiniaturizeButton].enabled=NO;
+    [_window standardWindowButton:NSWindowZoomButton].enabled=NO;
     StudioCanvas *root=[[StudioCanvas alloc] initWithFrame:bounds];
     _window.contentView=root;
-    NSColor *ink=adaptive(0x1D2430,0xF3F4F7), *muted=adaptive(0x6A7484,0xB3B9C4);
+    NSVisualEffectView *side=[[NSVisualEffectView alloc] initWithFrame:NSMakeRect(0,0,205.5,600)];
+    side.material=NSVisualEffectMaterialSidebar;
+    side.blendingMode=NSVisualEffectBlendingModeBehindWindow;
+    [root addSubview:side];
+    NSColor *ink=NSColor.labelColor, *muted=NSColor.secondaryLabelColor;
     NSImageView *appIcon=[NSImageView imageViewWithImage:NSApp.applicationIconImage];
-    appIcon.frame=NSMakeRect(16,44,46,46);[root addSubview:appIcon];
-    caption(root,appTitle,NSMakeRect(68,54,135,25),17,NSFontWeightSemibold,ink);
-    caption(root,@"使用场景",NSMakeRect(23,119,158,20),12,NSFontWeightMedium,muted);
+    appIcon.frame=NSMakeRect(11,13,43,43);[root addSubview:appIcon];
+    _powerTitle=caption(root,@"启用光标",NSMakeRect(59,25,92,23),14,NSFontWeightSemibold,ink);
+    _power=[[NSSwitch alloc] initWithFrame:NSMakeRect(147,21,43,26)];
+    _power.target=self;_power.action=@selector(pause:);[_power setAccessibilityLabel:@"启用爪爪光标"];[root addSubview:_power];
+    caption(root,@"使用场景",NSMakeRect(22,77,158,20),12,NSFontWeightSemibold,muted);
+    caption(root,@"窗口缩放",NSMakeRect(22,318,158,20),12,NSFontWeightSemibold,muted);
     for(int pos=0;pos<PoseCount;pos++){
         int role=roleOrder[pos];
-        _scenes[role]=[self tile:YES index:role frame:NSMakeRect(12,146+pos*54,186,46)];
+        CGFloat y=(pos<4?101:342)+(pos%4)*48;
+        _scenes[role]=[self tile:YES index:role frame:NSMakeRect(10,y,186,41)];
+        _scenes[role].keyEquivalent=[NSString stringWithFormat:@"%d",pos+1];
+        _scenes[role].keyEquivalentModifierMask=NSEventModifierFlagCommand;
     }
-    NSButton *reset=[self button:@" 恢复默认设置" frame:NSMakeRect(16,601,154,31) action:@selector(reset:)];
+    NSButton *reset=[self button:@" 恢复默认设置…" frame:NSMakeRect(16,555,170,31) action:@selector(reset:)];
     reset.bordered=NO;reset.alignment=NSTextAlignmentLeft;
     reset.image=symbolImage(@"arrow.counterclockwise",13);reset.imagePosition=NSImageLeft;
-    reset.contentTintColor=muted;
-    caption(root,@"光标系列",NSMakeRect(236,15,122,30),19,NSFontWeightSemibold,ink);
-    caption(root,@"双鼠原作  @美叽和大鼠（砂糖仙贝）",NSMakeRect(338,19,292,23),
-            13,NSFontWeightSemibold,adaptive(0xAC3051,0xFFB3BD));
+    reset.contentTintColor=NSColor.labelColor;
+    caption(root,@"光标系列",NSMakeRect(230,16,116,25),15,NSFontWeightSemibold,ink);
+    NSTextField *author=caption(root,@"双鼠原作  @美叽和大鼠（砂糖仙贝）",NSMakeRect(406,18,378,22),12.5,NSFontWeightMedium,muted);
+    author.alignment=NSTextAlignmentRight;
+    CGFloat stride=560./ProfileCount;
     for(int p=0;p<ProfileCount;p++){
-        ArtButton *btn=[[ArtButton alloc] initWithFrame:NSMakeRect(237+87*p,47,84,62)];
+        ArtButton *btn=[[ArtButton alloc] initWithFrame:NSMakeRect(round(229+stride*p),45,round(stride-4),65)];
         btn.series=YES;btn.tag=p;btn.title=seriesTitle(p);
-        btn.bordered=NO;btn.pond=(p==FrogProfile);btn.tuxedo=p>=ToonProfile;btn.art=duoImage(profilePose(p,Arrow),Arrow);
+        btn.bordered=NO;btn.art=duoImage(profilePose(p,Arrow),Arrow);
         btn.target=self;btn.action=@selector(switchProfile:);
+        btn.focusRingType=NSFocusRingTypeExterior;
         btn.toolTip=[NSString stringWithFormat:@"切换到%@系列，每个系列都会记住自己的大小和造型。",seriesTitle(p)];
         [btn setAccessibilityLabel:[btn.title stringByAppendingString:@"系列"]];
         [root addSubview:btn];_profiles[p]=btn;
     }
-    _powerTitle=caption(root,@"已启用",NSMakeRect(637,18,68,22),13,NSFontWeightMedium,muted);
-    _powerTitle.alignment=NSTextAlignmentRight;
-    _power=[[NSSwitch alloc] initWithFrame:NSMakeRect(713,15,43,26)];
-    _power.target=self;_power.action=@selector(pause:);[_power setAccessibilityLabel:@"启用小奶蛙光标"];[root addSubview:_power];
-    _preview=[[Cafe alloc] initWithFrame:NSMakeRect(238,118,518,144)];
-    [_preview setAccessibilityLabel:@"移到这里试用当前场景的光标"];[root addSubview:_preview];
-    _sizeTitle=caption(root,@"统一大小",NSMakeRect(236,280,230,24),15,NSFontWeightSemibold,ink);
-    _independent=[NSButton checkboxWithTitle:@"单独设置此场景" target:self action:@selector(separate:)];
-    [_independent sizeToFit];
-    [_independent setFrameOrigin:NSMakePoint(756-_independent.frame.size.width,281)];
-    _independent.toolTip=@"勾选后，此场景的大小不再跟随统一设置。取消勾选即可同步。";
-    [root addSubview:_independent];
-    caption(root,@"12",NSMakeRect(236,318,28,20),12,NSFontWeightRegular,muted);
+    _preview=[[CursorPreview alloc] initWithFrame:NSMakeRect(230,126,554,126)];
+    [root addSubview:_preview];
+    _sizeTitle=caption(root,@"统一大小",NSMakeRect(230,275,92,23),13,NSFontWeightMedium,ink);
     _slider=[NSSlider sliderWithValue:StandardPoints minValue:MinPoints maxValue:MaxPoints target:self action:@selector(slide:)];
-    _slider.frame=NSMakeRect(259,314,330,24);_slider.continuous=YES;_slider.trackFillColor=tone(0xD94468);
+    _slider.frame=NSMakeRect(316,270,223,26);_slider.continuous=YES;
     [_slider setAccessibilityLabel:@"光标大小"];[root addSubview:_slider];
-    caption(root,@"100",NSMakeRect(593,318,33,20),12,NSFontWeightRegular,muted);
-    _decrement=[self button:@"−" frame:NSMakeRect(631,311,32,31) action:@selector(step:)];
-    _decrement.tag=-1;[_decrement setAccessibilityLabel:@"缩小一点"];
-    _value=[[NSTextField alloc] initWithFrame:NSMakeRect(666,313,55,27)];
+    _value=[[NSTextField alloc] initWithFrame:NSMakeRect(549,270,53,26)];
     _value.font=[NSFont monospacedDigitSystemFontOfSize:13 weight:NSFontWeightMedium];
     _value.alignment=NSTextAlignmentCenter;_value.bezelStyle=NSTextFieldRoundedBezel;
     _value.delegate=self;_value.target=self;_value.action=@selector(commitSize:);
     _value.toolTip=@"输入 12 到 100 之间的整数，按回车生效";
     _value.usesSingleLineMode=YES;[_value setAccessibilityLabel:@"光标尺寸，单位为点"];[root addSubview:_value];
-    _increment=[self button:@"+" frame:NSMakeRect(725,311,32,31) action:@selector(step:)];
-    _increment.tag=1;[_increment setAccessibilityLabel:@"放大一点"];
-    _heading=caption(root,@"",NSMakeRect(236,358,93,24),14,NSFontWeightSemibold,ink);
-    _cast=[[NSPopUpButton alloc]initWithFrame:NSMakeRect(317,355,128,30) pullsDown:NO];
+    _stepper=[[NSStepper alloc] initWithFrame:NSMakeRect(604,268,19,29)];
+    _stepper.minValue=MinPoints;_stepper.maxValue=MaxPoints;_stepper.increment=1;_stepper.valueWraps=NO;
+    _stepper.target=self;_stepper.action=@selector(step:);
+    [_stepper setAccessibilityLabel:@"微调光标大小"];[root addSubview:_stepper];
+    caption(root,@"pt",NSMakeRect(629,275,25,22),12.5,NSFontWeightRegular,muted);
+    _independent=[NSButton checkboxWithTitle:@"单独设置此场景" target:self action:@selector(separate:)];
+    [_independent sizeToFit];
+    [_independent setFrameOrigin:NSMakePoint(784-_independent.frame.size.width,round(283-_independent.frame.size.height/2))];
+    _independent.toolTip=@"单独设置当前场景的大小。取消勾选即可跟随统一设置。";
+    [root addSubview:_independent];
+    _heading=caption(root,@"",NSMakeRect(230,330,112,25),15,NSFontWeightSemibold,ink);
+    _cast=[[NSPopUpButton alloc]initWithFrame:NSMakeRect(337,324,142,31) pullsDown:NO];
     for(int p=0;p<ProfileCount;p++){
-        if(p==PairProfile)continue;
         [_cast addItemWithTitle:seriesTitle(p)];
         _cast.lastItem.tag=p;
         _cast.lastItem.image=sized(duoImage(profilePose(p,Arrow),Arrow),18);
     }
     _cast.target=self;_cast.action=@selector(swapCharacter:);
-    _cast.toolTip=@"只更换当前场景的角色，其余场景不变。";
+    _cast.toolTip=@"只为当前场景选择角色，其余场景不变。";
     [_cast setAccessibilityLabel:@"当前场景的角色"];[root addSubview:_cast];
-    _duet=[self button:@" 双鼠同框" frame:NSMakeRect(445,354,101,31) action:@selector(both:)];
-    _duet.imagePosition=NSImageLeft;
-    _duet.toolTip=@"仅在当前场景使用美叽和大鼠同框的造型。";
-    _native=[self button:@"系统原样" frame:NSMakeRect(546,354,93,31) action:@selector(useSystem:)];
+    _native=[self button:@"系统原样" frame:NSMakeRect(550,324,100,31) action:@selector(useSystem:)];
     _native.toolTip=@"仅让当前场景使用打开应用前的光标";
-    _upload=[self button:@"导入图片…" frame:NSMakeRect(638,354,120,31) action:@selector(upload:)];
-    _upload.image=symbolImage(@"photo",12);_upload.imagePosition=NSImageLeft;
+    _upload=[self button:@"导入图片…" frame:NSMakeRect(658,324,128,31) action:@selector(upload:)];
+    _upload.image=symbolImage(@"photo",13);_upload.imagePosition=NSImageLeft;
     for(int i=0;i<CatPoseCount;i++)
         _options[i]=[self tile:NO index:i frame:NSZeroRect];
-    _credit=caption(root,@"",NSMakeRect(236,596,363,21),12.5,NSFontWeightMedium,ink);
-    _note=caption(root,@"",NSMakeRect(236,617,366,21),11.5,NSFontWeightRegular,muted);
-    _hide=[self button:@"收起到菜单栏" frame:NSMakeRect(617,600,141,34) action:@selector(collapse:)];
-    _hide.bezelColor=tone(0xD94468);_hide.toolTip=@"隐藏此窗口，继续使用小奶蛙光标";
+    _credit=caption(root,@"",NSMakeRect(230,550,390,20),12,NSFontWeightMedium,ink);
+    _note=caption(root,@"",NSMakeRect(230,571,385,20),11.5,NSFontWeightRegular,muted);
+    _hide=[self button:@"收起到菜单栏" frame:NSMakeRect(640,554,146,33) action:@selector(collapse:)];
+    _hide.toolTip=@"隐藏设置窗口，保持光标生效。";
+    _hide.image=symbolImage(@"menubar.arrow.up.rectangle",13);_hide.imagePosition=NSImageLeft;
     [_hide setKeyEquivalent:@"\r"];
     [_window setInitialFirstResponder:_slider];
     [_window center];
@@ -304,27 +312,25 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
     _slider.integerValue=amount;
     if(!_value.currentEditor) _value.stringValue=native?@"—":@(amount).stringValue;
     _slider.enabled=_value.enabled=_independent.enabled=!native;
-    _decrement.enabled=!native&&amount>MinPoints;_increment.enabled=!native&&amount<MaxPoints;
+    _stepper.enabled=!native;_stepper.integerValue=amount;
     _independent.state=_separate[_role]?NSControlStateValueOn:NSControlStateValueOff;
-    _sizeTitle.stringValue=native?@"使用系统大小":_separate[_role]?@"当前场景大小 (pt)":@"统一大小 (pt)";
+    _sizeTitle.stringValue=native?@"使用系统大小":_separate[_role]?@"此场景大小":@"统一大小";
     NSImage *art=[self artFor:_role];
-    _preview.pond=(a.pose>=Frog&&a.pose<CatToon)||(_profile==FrogProfile && a.pose>=ArtworkCount);
-    _preview.tuxedo=(a.pose>=CatToon&&a.pose<ArtworkCount)||(_profile>=ToonProfile && a.pose>=ArtworkCount);
-    _preview.starTip=_role==Finger && a.pose<Frog;
+    _preview.starTip=(_role==Finger && a.pose<Pair)||a.pose==partnerPose(Finger);
     _preview.art=art;_preview.poseName=a.pose<Pair?[NSString stringWithFormat:@"%@ · %@",a.pose<Dashu?@"美叽":@"大鼠",artTitle(a.pose)]:artTitle(a.pose);_preview.points=a.points;_preview.nativeMode=native;
-    if(a.pose>=CatToon && a.pose<ArtworkCount){
-        _preview.poseName=[NSString stringWithFormat:@"%@ · %@",a.pose<CatPhoto?@"动画":@"写实",artTitle(a.pose)];
+    if(isPartner(a.pose))_preview.poseName=[@"双鼠搭档 · " stringByAppendingString:artTitle(a.pose)];
+    if(a.pose>=CatToon && a.pose<PartnerText){
+        _preview.poseName=[NSString stringWithFormat:@"%@ · %@",a.pose<CatPhoto?@"黏糕动画":@"黏糕写实",artTitle(a.pose)];
         _preview.starTip=((a.pose-CatToon)%CatPoseCount==Finger);
     }
     _preview.demo=native?_stock[_role]:[[NSCursor alloc] initWithImage:sized(art,a.points) hotSpot:clickPoint(a,_role)];
+    [_preview setAccessibilityElement:YES];
+    [_preview setAccessibilityRole:NSAccessibilityImageRole];
+    [_preview setAccessibilityLabel:[NSString stringWithFormat:@"%@，%@，%@",roleTitle(_role),_preview.poseName,native?@"系统大小":[NSString stringWithFormat:@"%d 点",a.points]]];
     [_preview updateCursor];
     for(NSMenuItem *item in _sizes.itemArray) item.state=item.tag==_base?NSControlStateValueOn:NSControlStateValueOff;
 }
 - (void)refresh {
-    BOOL pond=_profile==FrogProfile;
-    StudioCanvas *root=(StudioCanvas*)_window.contentView;
-    root.tuxedo=_profile>=ToonProfile;root.pond=pond;root.needsDisplay=YES;
-    _slider.trackFillColor=_hide.bezelColor=tone(root.tuxedo?0xBB5A1F:pond?0x2277E5:0xD94468);
     for(int p=0;p<ProfileCount;p++){
         _profiles[p].chosen=_profile==p;
         _profiles[p].needsDisplay=YES;
@@ -332,15 +338,11 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
         _quick[p].state=p==_profile?NSControlStateValueOn:NSControlStateValueOff;
     }
     _status.button.image=sized(duoImage(profilePose(_profile,Arrow),Arrow),21);
-    _status.button.toolTip=[NSString stringWithFormat:@"小奶蛙光标 · %@系列",seriesTitle(_profile)];
-    _credit.stringValue=@"小奶蛙参考  ·  小红书 @汤圆     /     非商业分享";
+    _status.button.toolTip=[NSString stringWithFormat:@"爪爪光标 · %@系列",seriesTitle(_profile)];
+    _credit.stringValue=@"小奶蛙参考  @汤圆（小红书）    ·    非商业分享";
     _heading.stringValue=roleTitle(_role);
-    int selected=_plan.role[_role].pose;
     [_cast selectItemWithTag:_page];
-    _duet.contentTintColor=selected==Pair?adaptive(0xB82B5E,0xFFACC7):nil;
-    _duet.image=sized(duoImage(Pair,_role),21);
-    _duet.title=selected==Pair?@" 已同框 ✓":@" 双鼠同框";
-    _powerTitle.stringValue=_paused?@"已暂停":@"已启用";
+    _powerTitle.stringValue=_paused?@"已暂停":@"启用光标";
     _power.state=_paused?NSControlStateValueOff:NSControlStateValueOn;
     _status.button.appearsDisabled=_paused;
     _pause.title=_paused?@"继续使用":@"暂停效果";
@@ -357,7 +359,6 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
         Assignment a=_plan.role[i];
         NSString *pt=a.pose==SystemShape?@"系统大小":[NSString stringWithFormat:@"%d pt",a.points];
         scene.toolTip=[NSString stringWithFormat:@"%@ · %@ · %@",roleTitle(i),artTitle(a.pose),pt];
-        scene.tuxedo=root.tuxedo;scene.pond=pond;
         [scene setAccessibilityValue:@(scene.chosen)];
         scene.needsDisplay=YES;
     }
@@ -365,10 +366,10 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
     int columns=isCat?5:4;
     _options[CatSit].hidden=_options[CatNap].hidden=!isCat;
     for(int pos=0;pos<columns*2;pos++){
-        int i=isCat?catOrder[pos]:artOrder[pos];
+        int i=isCat?catOrder[pos]:roleOrder[pos];
         ArtButton *option=_options[i];
-        option.frame=NSMakeRect(238+(pos%columns)*(isCat?105:132),395+(pos/columns)*91,isCat?98:122,82);
-        option.tuxedo=isCat;option.pond=_page==FrogProfile;
+        CGFloat stride=562./columns;
+        option.frame=NSMakeRect(round(229+(pos%columns)*stride),361+(pos/columns)*87,round(stride-6),82);
         option.tag=profilePose(_page,i);
         option.art=duoImage((int)option.tag,_role);
         option.title=artTitle((int)option.tag);
@@ -383,12 +384,13 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
 - (void)selectRole:(NSButton *)sender {
     [_window makeFirstResponder:nil];
     _role=(int)sender.tag;
+    [NSUserDefaults.standardUserDefaults setInteger:_role forKey:@"LastScene"];
     [self pickPage];[self refresh];
 }
 - (void)choose:(int)pose {
     [_window makeFirstResponder:nil];
     _plan.role[_role].pose=pose;
-    if(pose<ArtworkCount && pose!=Pair)_page=artProfile(pose);
+    if(pose<ArtworkCount)_page=artProfile(pose);
     [self changed];
 }
 - (void)selectArt:(NSButton *)sender { [self choose:(int)sender.tag]; }
@@ -415,9 +417,10 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
     if(_value.currentEditor)[_window makeFirstResponder:nil];
     [self changePoints:lround(sender.doubleValue) dragging:YES];
 }
-- (void)step:(NSButton *)sender {
+- (void)step:(NSStepper *)sender {
+    NSInteger amount=sender.integerValue;
     [_window makeFirstResponder:nil];
-    [self changePoints:(_separate[_role]?:_base)+sender.tag dragging:NO];
+    [self changePoints:amount dragging:NO];
 }
 - (void)commitSize:(id)sender {
     if(_value.currentEditor)[_window makeFirstResponder:nil];
@@ -578,7 +581,7 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
     if(_exiting||_unavailable)return;
     _unavailable=YES;[_commands closeFile];
     NSAlert *message=[NSAlert new];
-    message.messageText=code==CannotRestore?@"光标还原未完成":@"暂时无法启用小奶蛙光标";
+    message.messageText=code==CannotRestore?@"光标还原未完成":@"暂时无法启用爪爪光标";
     message.informativeText=code==CannotRestore?
         @"如果仍有残留图案，请在方便时保存工作并注销，再重新登录 Mac。":
         @"请确认应用包完整，且其他光标工具已退出后再试。";
@@ -599,15 +602,18 @@ static BOOL validLength(NSInteger p){return p>=MinPoints && p<=MaxPoints;}
     }
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)n {
-    if([NSRunningApplication runningApplicationsWithBundleIdentifier:@"local.frogcursor.yellow"].count){
+    if([NSRunningApplication runningApplicationsWithBundleIdentifier:@"local.frogcursor.yellow"].count ||
+       [NSRunningApplication runningApplicationsWithBundleIdentifier:@"local.zhuazhua.cursor"].count){
         NSAlert *alert=[NSAlert new];
-        alert.messageText=@"请先退出已运行的小奶蛙光标";
+        alert.messageText=@"请先退出正在使用的光标工具";
         alert.informativeText=@"两个版本同时使用会影响原有光标的还原。退出另一个版本后，再打开这个版本。";
         [NSApp activateIgnoringOtherApps:YES];
         [alert runModal];
         [NSApp terminate:nil];
         return;
     }
+    NSInteger last=[NSUserDefaults.standardUserDefaults integerForKey:@"LastScene"];
+    if(last>=0 && last<PoseCount)_role=(int)last;
     [self readSettings];
     [self installMenu];
     [self buildWindow];

@@ -1,0 +1,4 @@
+interface:
+  display_name: "爪爪光标 · 角色工坊"
+  short_description: "快速配置爪爪光标，用原创形象或宠物照片制作八种光标，校准点击位置并接入新系列"
+  default_prompt: "请用 $zhuazhua-cursor 为我的角色设计一套能和光标互动的造型，先做本机预览并检查点击位置。"

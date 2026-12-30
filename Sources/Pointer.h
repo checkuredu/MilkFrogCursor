@@ -81,8 +81,17 @@ static inline CGPoint contact(int p) {
                        fmax(16,fmin(84,round(f.origin.y+f.size.height*u.y))));
 }
 static inline CGPoint artworkTip(int pose,int role){
+    // Partner designs have built-in handles. Always follow the design when remapped.
+    if(isPartner(pose)){
+        static const CGPoint pairTips[PoseCount]={
+            [Arrow]={.05,.05}, [Text]={.50,.50}, [Busy]={.50,.72},
+            [Diagonal]={.36,.64}, [Horizontal]={.50,.72}, [Finger]={.18,.24},
+            [Vertical]={.27,.50}, [Mirror]={.64,.64}
+        };
+        return pairTips[pose==Pair?Arrow:pose-PartnerText+1];
+    }
     // Cats are complete cursors. Swapping a tile must move its hotspot with it.
-    if(pose>=CatToon && pose<ArtworkCount){
+    if(pose>=CatToon && pose<PartnerText){
         static const CGPoint catTips[CatPoseCount]={
             [Arrow]={.05,.05},[Text]={.22,.50},[Busy]={.50,.50},
             [Diagonal]={.37,.63},[Horizontal]={.50,.74},
@@ -146,6 +155,7 @@ static inline CGImageRef pointerArtwork(CGImageRef im,int p,int role,size_t side
     CGContextSetInterpolationQuality(g,kCGInterpolationHigh);
     CGContextTranslateCTM(g,0,side);CGContextScaleCTM(g,side/100.,-((CGFloat)side/100.));
     CGContextSetLineJoin(g,kCGLineJoinRound);CGContextSetLineCap(g,kCGLineCapRound);
+    if(p==Pair)role=Arrow;
     switch(role) {
         case Arrow: carryPointer(g,im,p); break;
         case Text: case Vertical: climb(g,im,p,role); break;

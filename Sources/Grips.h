@@ -119,10 +119,8 @@ static inline void swim(CGContextRef g,CGImageRef im,int p) {
     // visible above it, including the one Meiji throws into the air.
     floatTube(g,false);artLayer(g,im,p,Busy);floatTube(g,true);
 }
-static inline void touchLink(CGContextRef g,CGImageRef im,int p){
-    // Use the actual lollipop or the saluting paw, never a human hand.
-    artLayer(g,im,p,Finger);
-    CGPoint q=contact(p);
+static inline void drawFlash(CGContextRef g,CGFloat x,CGFloat y,bool pink){
+    CGPoint q=CGPointMake(x,y);
     CGContextSaveGState(g);
     CGContextTranslateCTM(g,q.x,q.y);
     if(q.x>50)CGContextScaleCTM(g,-1,1);
@@ -137,9 +135,14 @@ static inline void touchLink(CGContextRef g,CGImageRef im,int p){
     CGContextSetLineWidth(g,2.15);
     CGContextDrawPath(g,kCGPathFillStroke);
     CGContextSetLineWidth(g,2.65);
-    tint(g,p<Dashu?0xff5259:0xef8317);
+    tint(g,pink?0xff5259:0xef8317);
     CGContextMoveToPoint(g,-7,-8.5);CGContextAddLineToPoint(g,-10,-11.8);
     CGContextMoveToPoint(g,-11,-5);CGContextAddLineToPoint(g,-13.0,-5.5);
     CGContextStrokePath(g);
     CGContextRestoreGState(g);
+}
+static inline void touchLink(CGContextRef g,CGImageRef im,int p){
+    artLayer(g,im,p,Finger);
+    CGPoint q=contact(p);
+    drawFlash(g,q.x,q.y,p<Dashu);
 }

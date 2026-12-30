@@ -7,8 +7,8 @@ export ARCHS="arm64 x86_64"
 build="$PWD/Build"
 stage="$(mktemp -d "$build/.release.XXXXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
-payload="$stage/小奶蛙光标"
-app="小奶蛙光标.app"
+payload="$stage/爪爪光标"
+app="爪爪光标.app"
 mkdir -p "$payload"
 for exe in MacOS/FrogCursor Helpers/FrogSession; do
     lipo "$build/$app/Contents/$exe" -verify_arch arm64 x86_64
@@ -19,7 +19,7 @@ zip=MilkFrogCursor-macOS.zip
 # Set the ZIP UTF-8 flag for Chinese filenames and preserve executable modes.
 /usr/bin/python3 -m zipfile -c "$stage/$zip" "$payload"
 ditto -x -k "$stage/$zip" "$stage/expanded"
-codesign --verify --strict --deep "$stage/expanded/小奶蛙光标/$app"
+codesign --verify --strict --deep "$stage/expanded/爪爪光标/$app"
 mv "$stage/$zip" "$build/$zip"
 cd "$build"
 shasum -a 256 "$zip" > SHA256SUMS.txt

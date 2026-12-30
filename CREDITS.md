@@ -1,14 +1,22 @@
-# 小奶蛙光标 · 图案来源
+# 爪爪光标 · 图案来源
 
 **美叽、大鼠、双鼠搭档的角色与表情原作均为 [@美叽和大鼠（砂糖仙贝）](https://www.bilibili.com/video/BV17BbJeDEoU/)。禁止商用。**
 
 [作者发布的表情包说明](https://www.bilibili.com/opus/956647258743373847)要求非商业转载分享清楚注明作者。[作者的角色介绍](https://www.bilibili.com/video/BV1ET42167by/)介绍了美叽和大鼠。项目从 [SigStick 第三方表情合集](https://www.sigstick.com/collection/Y35zcVEX4UImevIp8jD5)选取 17 张静态透明图，用 Core Graphics 绘制光标符号并调整遮挡关系。第三方收录不代表原作者授权软件再分发。
 
+## 角色工坊示例
+
+「桃桃」是为角色工坊制作的原创教学角色。八个动作的绘制代码见 [Peach.c](.agents/skills/zhuazhua-cursor/assets/Peach.c)，对应的 PNG 和点击位置见[示例目录](.agents/skills/zhuazhua-cursor/assets/example)。教学素材与 App 内置的六个系列分开提供。
+
 ## 小奶蛙
 
 小奶蛙的造型和握持光标的姿态参考小红书用户 [@汤圆 发布的奶蛙光标笔记](https://www.xiaohongshu.com/explore/6b1fa96400000000280136a1)，使用图像生成工具重新绘制。署名指向参考笔记的发布者。项目未收录笔记原照片。
 
-## 奶牛猫
+## 双鼠搭档
+
+普通指针保留双鼠叠在一起的造型。其余七款由 Tools/Partners.c 使用下列原图和光标符号组合生成，保留原画中的手脚、表情和道具。
+
+## 黏糕
 
 动画版和写实版依据猫咪主人提供的照片生成，保留了黄绿色眼睛、鼻头黑斑、黑下巴、连到腹部的白胸毛和左右不同的前腿花纹。两组各 10 张造型通过分层合成与光标互动。仓库和安装包均未收录原始照片。
 

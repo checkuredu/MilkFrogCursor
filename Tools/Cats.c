@@ -202,6 +202,6 @@ static void generate(int pose) {
     CGImageRelease(shape);CGContextRelease(small);
 }
 int main(void){
-    for(int i=CatToon;i<ArtworkCount;i++)generate(i);
+    for(int i=CatToon;i<PartnerText;i++)generate(i);
     return 0;
 }
