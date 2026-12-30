@@ -1,10 +1,12 @@
 # 加入独立的顶部系列
 
+Windows 预览版优先使用 [导入系列](use.md#windows)，可直接载入八个造型。本页的源码模板与构建命令仅适用于 macOS。
+
 ## 生成候选源码
 
 `stage` 将一套带工具符号的八张成品 PNG 和点击位置写入一个**新的本机源码副本**，同时接好系列选择、单场景换装、菜单、渲染、编译资源、预览图、署名和测试。以源码目录为输入，不能拿已签名的 .app 代替源码。只想换图时直接用 [App 导入](use.md)。
 
-支持 [MilkFrogCursor v2.1.0](https://github.com/checkuredu/MilkFrogCursor/tree/v2.1.0) 和 [v2.0.0](https://github.com/checkuredu/MilkFrogCursor/tree/v2.0.0) 的六系列源码。优先使用用户已有仓库。要获取与当前技能匹配的 2.1 源码，可在工作区运行 `git clone --branch v2.1.0 --depth 1 https://github.com/checkuredu/MilkFrogCursor.git MilkFrogCursor`。尊重离线要求。
+支持 [MilkFrogCursor v2.1.1](https://github.com/checkuredu/MilkFrogCursor/tree/v2.1.1)、[v2.1.0](https://github.com/checkuredu/MilkFrogCursor/tree/v2.1.0) 和 [v2.0.0](https://github.com/checkuredu/MilkFrogCursor/tree/v2.0.0) 的六系列源码。优先使用用户已有仓库。要获取与当前技能匹配的 2.1 源码，可在工作区运行 `git clone --branch v2.1.1 --depth 1 https://github.com/checkuredu/MilkFrogCursor.git MilkFrogCursor`。尊重离线要求。
 
 先按 [素材工具](kit.md) 检查图、确认热点。一套八个动作，标题栏建议四个汉字以内，动作名六个汉字以内。下列命令以技能自带示例为输入，将 `SRC` 和 `SKILL` 换成实际目录。目标须在源码树外、父目录存在且目标自身尚不存在。
 

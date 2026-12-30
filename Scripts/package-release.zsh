@@ -2,6 +2,16 @@
 # Build the Mac app, the complete installable skill and a standalone PNG sample.
 set -euo pipefail
 cd "${0:A:h}/.."
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --windows ) ]]; then
+    print -u2 'Usage: ./Scripts/package-release.zsh [--windows]'
+    exit 2
+fi
+archives=(MilkFrogCursor-macOS.zip)
+if [[ "$#" == 1 ]]; then
+    ./Windows/build.zsh
+    python3 Windows/tools/package.py
+    archives+=(MilkFrogCursor-Windows-x64.zip)
+fi
 ./Scripts/package.zsh
 stage="$(mktemp -d "$PWD/Build/.tools.XXXXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
@@ -35,5 +45,8 @@ cd Build
 for asset in zhuazhua-cursor.zip Peach-cursors.zip; do
     mv "$stage/$asset" "$asset"
 done
-shasum -a 256 MilkFrogCursor-macOS.zip zhuazhua-cursor.zip Peach-cursors.zip > SHA256SUMS.txt
+if [[ "$#" == 1 ]]; then
+    cp Windows/MilkFrogCursor-Windows-x64.zip .
+fi
+shasum -a 256 "${archives[@]}" zhuazhua-cursor.zip Peach-cursors.zip > SHA256SUMS.txt
 shasum -a 256 -c SHA256SUMS.txt

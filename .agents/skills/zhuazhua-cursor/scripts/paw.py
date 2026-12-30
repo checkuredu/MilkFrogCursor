@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import platform
 import subprocess
+import struct
+import zlib
 import sys
 import tempfile
 import unicodedata
@@ -99,10 +101,46 @@ def render(folder, data, temp):
     subprocess.run([str(exe),str(folder.resolve()),str(temp)], check=True)
     return temp/"preview.png"
 
+def pack_windows(folder, data, path):
+    """Package finished PNGs as-is, without a Mac graphics toolchain."""
+    images = {}
+    for r, *_ in SCENES:
+        name = r + ".png"
+        raw = (folder / name).read_bytes()
+        if len(raw) < 45 or not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError(f"{name} 不是 PNG")
+        w, h = struct.unpack_from(">II", raw, 16)
+        if w != h or not 1 <= w <= 4096:
+            raise ValueError(f"{name} 需要正方形画布，边长最高 4096 像素")
+        at, pixels, end, alpha = 8, False, False, raw[25] in (4, 6)
+        while at + 12 <= len(raw):
+            n, kind = struct.unpack_from(">I4s", raw, at)
+            tail = at + 8 + n
+            if (tail + 4 > len(raw) or
+                    zlib.crc32(raw[at+4:tail]) != struct.unpack_from(">I", raw, tail)[0] or
+                    (at == 8 and (kind != b"IHDR" or n != 13)) or
+                    (at != 8 and kind == b"IHDR") or kind == b"acTL"):
+                raise ValueError(f"{name} 需要有效的单帧 PNG")
+            at = tail + 4
+            alpha |= kind == b"tRNS"
+            pixels |= kind == b"IDAT" and n > 0
+            if kind == b"IEND":
+                end = n == 0 and at == len(raw)
+                break
+        if not (end and pixels and alpha):
+            raise ValueError(f"{name} 需要完整的透明 PNG")
+        images[name] = raw
+    with zipfile.ZipFile(path, "x", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("character.json", encode(data))
+        for name, raw in images.items():
+            archive.writestr(name, raw)
+    print("已打包八张原样 PNG 和清单。请核对图片元数据，解压后在 Windows 版用「导入系列」选择 character.json。")
+
 def write_pack(path, data, temp):
     guide = [data["name"]+"  ·  爪爪光标",data["credit"],"",
-        "顶部选要自定义的系列。左侧逐个选择场景，导入对应 PNG，按下列位置拖动准星，再点「使用图片」。",
-        "坐标以 200 × 200 方格左上角为原点，向右、向下递增。包内 JSON 供 Agent 使用。",
+        "Windows 预览版可直接点「导入系列」，选择解压后的 character.json。",
+        "Mac 版在顶部选要自定义的系列。左侧逐个选择场景，导入对应 PNG，按下列位置拖动准星，再点「使用图片」。",
+        "坐标以 200 × 200 方格左上角为原点，向右、向下递增。请将 character.json 与八张 PNG 放在同一目录。",
         "每个系列的每个场景保留一张导入图。替换前另存需要的旧图。",""]
     for r,s,*_ in SCENES:
         entry=data["roles"][r]
@@ -116,7 +154,7 @@ def write_pack(path, data, temp):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     commands=parser.add_subparsers(dest="cmd",required=True)
-    for k, helptext in [("new","创建八场景清单"),("proof","检查并输出校样"),("pack","生成逐张导入的素材包"),("stage","在独立源码副本中加入新系列")]:
+    for k, helptext in [("new","创建八场景清单"),("proof","检查并输出校样"),("pack","生成逐张导入的素材包"),("pack-win","将成品图和清单打包给 Windows 版"),("stage","在独立源码副本中加入新系列")]:
         p=commands.add_parser(k,help=helptext)
         p.add_argument("folder",type=Path)
         if k=="new":
@@ -135,6 +173,10 @@ def main():
     if a.cmd in ("proof","pack") and a.out.suffix.lower()!={"proof":".png","pack":".zip"}[a.cmd]:
         raise ValueError("proof 输出 .png，pack 输出 .zip")
     data=read_pack(a.folder, getattr(a,"draft",False))
+    if a.cmd == "pack-win":
+        if a.out.suffix.lower() != ".zip":
+            raise ValueError("pack-win 需要 .zip 输出路径")
+        return pack_windows(a.folder, data, a.out)
     with tempfile.TemporaryDirectory(prefix="paw-") as scratch:
         temp=Path(scratch)
         image=render(a.folder,data,temp)
